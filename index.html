@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Room: Misión Laboratorio ICFES</title>
+    <style>
+        /* --- ESTILOS GENERALES (Estética Laboratorio/Sci-Fi) --- */
+        :root {
+            --primary: #00f2ff;
+            --secondary: #0066ff;
+            --success: #39ff14;
+            --danger: #ff3131;
+            --bg-dark: #0a0e17;
+            --panel-bg: rgba(20, 30, 48, 0.95);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 102, 255, 0.1) 0%, transparent 80%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 95%;
+            max-width: 900px;
+            background: var(--panel-bg);
+            border: 2px solid var(--primary);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        /* --- CABECERA Y HUD --- */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            border-bottom: 1px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        #timer {
+            font-size: 1.5rem;
+            color: var(--danger);
+            text-shadow: 0 0 10px var(--danger);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background: #111;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--success);
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        /* --- PANTALLAS --- */
+        .screen { display: none; text-align: center; }
+        .active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2 { color: var(--primary); text-transform: uppercase; letter-spacing: 2px; }
+
+        .btn {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 12px 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* --- DESAFÍOS (ESTILO ICFES) --- */
+        .context-box {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--secondary);
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--secondary);
+            padding: 15px;
+            color: white;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: 0.2s;
+            text-align: left;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(0, 102, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .option-btn b {
+            margin-right: 15px;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        /* --- FEEDBACK --- */
+        #feedback {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+            font-size: 1.1rem;
+        }
+
+        .correct { color: var(--success); }
+        .incorrect { color: var(--danger); }
+
+        .code-reveal-box {
+            background: #000;
+            color: var(--success);
+            padding: 15px;
+            border: 2px dashed var(--success);
+            display: inline-block;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 1.3rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- TERMINAL FINAL --- */
+        .digit-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 25px 0;
+        }
+
+        .digit-input {
+            width: 45px;
+            height: 55px;
+            font-size: 1.8rem;
+            text-align: center;
+            background: #000;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            border-radius: 5px;
+        }
+
+        .lab-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.3);
+        }
+
+        th, td {
+            border: 1px solid var(--secondary);
+            padding: 8px;
+            text-align: center;
+        }
+
+        th { background: var(--secondary); color: white; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- HUD -->
+    <div id="hud-elements" style="display:none;">
+        <div class="hud">
+            <div>MODO: <span id="mission-status">EVALUACIÓN DE CAMPO</span></div>
+            <div id="timer">15:00</div>
+        </div>
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- INICIO -->
+    <div id="screen-intro" class="screen active">
+        <span class="lab-icon">☣️</span>
+        <h1>ESCAPE ROOM: DESAFÍO QUÍMICO</h1>
+        <p style="text-align: left; line-height: 1.6;">
+            Atención Estudiante de Grado Noveno: El protocolo de bioseguridad ha sellado el recinto. 
+            Para restaurar el acceso, el servidor central requiere la validación de sus competencias científicas. 
+            Debe resolver <b>6 problemas analíticos</b> inspirados en la prueba Saber 11 para recolectar el código de apertura.
+        </p>
+        <button class="btn" onclick="startGame()">Iniciar Secuencia de Acceso</button>
+    </div>
+
+    <!-- JUEGO -->
+    <div id="screen-game" class="screen">
+        <h2 id="challenge-title">Desafío</h2>
+        <div id="challenge-context" class="context-box"></div>
+        <p id="challenge-question" style="text-align: left; font-weight: bold;"></p>
+        
+        <div class="options-list" id="options-container"></div>
+
+        <div id="feedback"></div>
+        <div id="code-reveal"></div>
+        
+        <button id="next-btn" class="btn" style="display:none;" onclick="loadNextChallenge()">Continuar Misión</button>
+    </div>
+
+    <!-- TERMINAL -->
+    <div id="screen-terminal" class="screen">
+        <span class="lab-icon">📟</span>
+        <h2>TERMINAL DE VALIDACIÓN</h2>
+        <p>Ingrese los 6 dígitos recolectados durante los desafíos experimentales:</p>
+        
+        <div class="digit-container">
+            <input type="text" maxlength="1" class="digit-input" id="d1">
+            <input type="text" maxlength="1" class="digit-input" id="d2">
+            <input type="text" maxlength="1" class="digit-input" id="d3">
+            <input type="text" maxlength="1" class="digit-input" id="d4">
+            <input type="text" maxlength="1" class="digit-input" id="d5">
+            <input type="text" maxlength="1" class="digit-input" id="d6">
+        </div>
+
+        <button class="btn" onclick="checkFinalCode()">Ejecutar Desbloqueo</button>
+        <div id="terminal-feedback" style="margin-top:20px;"></div>
+    </div>
+
+    <!-- ÉXITO -->
+    <div id="screen-success" class="screen">
+        <span class="lab-icon">⭐</span>
+        <h1 style="color: var(--success);">¡MISIÓN CUMPLIDA!</h1>
+        <p>El laboratorio ha sido desbloqueado. Sus competencias científicas han sido validadas.</p>
+        <button class="btn" onclick="location.reload()">Reiniciar</button>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="screen-gameover" class="screen">
+        <span class="lab-icon">⚠️</span>
+        <h1 style="color: var(--danger);">TIEMPO AGOTADO</h1>
+        <p>El sistema se ha bloqueado permanentemente por falta de respuesta oportuna.</p>
+        <button class="btn" onclick="location.reload()">Reintentar Protocolo</button>
+    </div>
+</div>
+
+<script>
+    /* --- PREGUNTAS TIPO ICFES --- */
+    const challenges = [
+        {
+            title: "Reto 1: Escala de pH",
+            context: "Un estudiante analiza cuatro sustancias en el laboratorio y registra su pH en la siguiente tabla: <br><table><tr><th>Sustancia</th><th>pH</th></tr><tr><td>X</td><td>2.0</td><td>Y</td><td>5.5</td><td>Z</td><td>7.0</td><td>W</td><td>13.0</td></tr></table>",
+            question: "De acuerdo con la información, si el estudiante desea neutralizar un derrame de una sustancia básica muy fuerte, debería utilizar la sustancia:",
+            options: ["W, porque es la más alcalina.", "Z, porque es neutra.", "X, porque presenta la mayor acidez.", "Y, porque es un ácido débil."],
+            correct: 2,
+            codeDigit: "8"
+        },
+        {
+            title: "Reto 2: Óxidos y Lluvia Ácida",
+            context: "La lluvia ácida se produce cuando los óxidos de nitrógeno (NO₂) y azufre (SO₂) reaccionan con el agua de la atmósfera. Estos compuestos se clasifican como óxidos ácidos.",
+            question: "¿Qué propiedad química permite que estos óxidos formen sustancias ácidas al reaccionar con agua?",
+            options: ["Son óxidos de elementos metálicos.", "Son óxidos de elementos no metálicos.", "Son bases fuertes deshidratadas.", "Son sales ácidas en estado gaseoso."],
+            correct: 1,
+            codeDigit: "3"
+        },
+        {
+            title: "Reto 3: Reconocimiento de Hidróxidos",
+            context: "Un científico encuentra un frasco sin etiqueta. Al probarlo con fenolftaleína, la solución se torna de color fucsia intenso, lo que indica la presencia de una base o hidróxido.",
+            question: "¿Cuál de las siguientes fórmulas químicas corresponde probablemente a la sustancia del frasco?",
+            options: ["H₂SO₄", "Mg(OH)₂", "KCl", "N₂O₅"],
+            correct: 1,
+            codeDigit: "9"
+        },
+        {
+            title: "Reto 4: Neutralización Experimental",
+            context: "En un experimento se mezcla Ácido Clorhídrico (HCl) con Hidróxido de Sodio (NaOH) en cantidades estequiométricas. El resultado de la reacción es una solución de pH 7.0.",
+            question: "Los productos resultantes de esta reacción química son:",
+            options: ["Un óxido metálico y agua.", "Una sal y agua.", "Un ácido más fuerte y gas.", "Una base más débil y oxígeno."],
+            correct: 1,
+            codeDigit: "1"
+        },
+        {
+            title: "Reto 5: Nomenclatura de Sales",
+            context: "El sulfato de calcio (CaSO₄) es una sal inorgánica muy utilizada en la construcción. Esta sal se produce a partir de la reacción entre un ácido y una base.",
+            question: "Si el CaSO₄ se clasifica como una sal oxisal neutra, se puede afirmar que proviene de la reacción entre:",
+            options: ["Un ácido hidrácido y un hidróxido.", "Un óxido básico y un metal.", "Un ácido oxácido y un hidróxido.", "Dos óxidos no metálicos."],
+            correct: 2,
+            codeDigit: "4"
+        },
+        {
+            title: "Reto 6: Análisis de Indicadores",
+            context: "El papel tornasol rojo cambia a azul en contacto con bases, mientras que el tornasol azul cambia a rojo en contacto con ácidos. Se tiene una muestra desconocida que no cambia el color de ninguno de los dos papeles.",
+            question: "A partir de este resultado, es correcto afirmar que la sustancia es:",
+            options: ["Un ácido muy concentrado.", "Una base muy diluida.", "Una sustancia neutra como el agua pura.", "Una mezcla de dos ácidos diferentes."],
+            correct: 2,
+            codeDigit: "7"
+        }
+    ];
+
+    const FINAL_SECRET_CODE = "839147";
+
+    /* --- LÓGICA DEL JUEGO --- */
+    let currentChallengeIndex = 0;
+    let timeLeft = 15 * 60;
+    let timerInterval;
+
+    function startGame() {
+        showScreen('screen-game');
+        document.getElementById('hud-elements').style.display = 'block';
+        startTimer();
+        loadChallenge();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                showScreen('screen-gameover');
+            }
+        }, 1000);
+    }
+
+    function loadChallenge() {
+        const challenge = challenges[currentChallengeIndex];
+        document.getElementById('challenge-title').innerText = `DESAFÍO ${currentChallengeIndex + 1} DE ${challenges.length}`;
+        document.getElementById('challenge-context').innerHTML = challenge.context;
+        document.getElementById('challenge-question').innerText = challenge.question;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        challenge.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            const letter = String.fromCharCode(65 + idx);
+            btn.innerHTML = `<b>${letter}.</b> ${opt}`;
+            btn.onclick = () => checkAnswer(idx);
+            container.appendChild(btn);
+        });
+
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('code-reveal').innerHTML = '';
+        document.getElementById('next-btn').style.display = 'none';
+        updateProgressBar();
+    }
+
+    function checkAnswer(selected) {
+        const challenge = challenges[currentChallengeIndex];
+        const feedback = document.getElementById('feedback');
+        const codeDiv = document.getElementById('code-reveal');
+        const btns = document.querySelectorAll('.option-btn');
+
+        btns.forEach(b => b.disabled = true);
+
+        if (selected === challenge.correct) {
+            feedback.innerHTML = '<span class="correct">ANÁLISIS CORRECTO. Fragmento de código recuperado.</span>';
+            codeDiv.innerHTML = `<div class="code-reveal-box">DÍGITO ${currentChallengeIndex + 1}: [ ${challenge.codeDigit} ]</div>`;
+            document.getElementById('next-btn').style.display = 'inline-block';
+            if(currentChallengeIndex === challenges.length - 1) {
+                document.getElementById('next-btn').innerText = "IR A LA TERMINAL FINAL";
+            }
+        } else {
+            feedback.innerHTML = '<span class="incorrect">ERROR DE ANÁLISIS. Revisa el contexto y vuelve a intentar.</span>';
+            setTimeout(() => {
+                btns.forEach(b => b.disabled = false);
+            }, 1200);
+        }
+    }
+
+    function loadNextChallenge() {
+        currentChallengeIndex++;
+        if (currentChallengeIndex < challenges.length) {
+            loadChallenge();
+        } else {
+            showScreen('screen-terminal');
+            setupInputs();
+        }
+    }
+
+    function updateProgressBar() {
+        const progress = (currentChallengeIndex / challenges.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progress}%`;
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'screen-success' || id === 'screen-gameover') {
+            document.getElementById('hud-elements').style.display = 'none';
+            clearInterval(timerInterval);
+        }
+    }
+
+    function setupInputs() {
+        const inputs = document.querySelectorAll('.digit-input');
+        inputs.forEach((input, index) => {
+            input.onkeyup = (e) => {
+                if (input.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            };
+        });
+        inputs[0].focus();
+    }
+
+    function checkFinalCode() {
+        let code = "";
+        for(let i=1; i<=6; i++) code += document.getElementById('d'+i).value;
+        
+        if (code === FINAL_SECRET_CODE) {
+            showScreen('screen-success');
+        } else {
+            document.getElementById('terminal-feedback').innerHTML = '<span class="incorrect">CÓDIGO INVÁLIDO. ACCESO DENEGADO.</span>';
+            document.querySelectorAll('.digit-input').forEach(i => i.value = '');
+            document.getElementById('d1').focus();
+        }
+    }
+</script>
+
+</body>
+</html>
